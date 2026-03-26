@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PA Lite - Bảng Điều Khiển Tối Giản</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+            color: #1a202c;
+        }
+        .task-list-item input[type="checkbox"] {
+            accent-color: #4CAF50;
+            width: 1.25rem;
+            height: 1.25rem;
+            cursor: pointer;
+        }
+        .task-list-item.checked {
+            text-decoration: line-through;
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 p-8">
+
+    <!-- Header -->
+    <div class="max-w-5xl mx-auto flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-3xl font-semibold text-gray-900 tracking-tight">Trạm Điều Khiển PA Lite</h1>
+            <p class="text-gray-500 mt-1">Hệ sinh thái quản lý công việc siêu tập trung</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <span id="todayProgress" class="text-sm font-medium text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 hidden">
+                Hoàn thành: 0/0
+            </span>
+            <button id="authBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg shadow-sm font-medium transition duration-200">
+                📁 KẾT NỐI THƯ MỤC PA
+            </button>
+        </div>
+    </div>
+    
+    <div id="dashboard" style="display: none;">
+        <!-- Motivation Chart Section -->
+        <div class="max-w-5xl mx-auto mb-8 bg-white rounded-xl shadow-sm p-5 border border-gray-100" id="chart-section" style="display: none;">
+            <h2 class="text-lg font-medium border-b pb-2 mb-4 text-gray-800">📈 Nhịp Điệu Tựu Thành (7 Ngày Qua)</h2>
+            <div id="activityChart" style="width: 100%; height: 220px;"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Left Column: Task Systems -->
+            <div class="space-y-6">
+                <h2 class="text-xl font-medium border-b pb-2">📅 Bảng Việc Hôm Nay (Task Systems)</h2>
+                
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-red-600">🎯 Top 3 Ưu Tiên</h3>
+                    </div>
+                    <div id="top3-list" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-blue-600">🔄 Thói Quen (Routine)</h3>
+                    </div>
+                    <div id="routine-list" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-700">📝 Việc Cần Làm Khác</h3>
+                    </div>
+                    <div id="tasks-list" class="space-y-3"></div>
+                    <div class="mt-4 flex gap-2">
+                        <input type="text" id="newTaskInput" placeholder="Thêm việc phát sinh..." class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addEntry('Task Systems.md', '## 📝 Các Việc Cần Làm Khác (Tasks)', 'newTaskInput', true)" class="bg-gray-800 text-white px-3 py-2 rounded-lg text-sm hover:bg-gray-700">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Notebook -->
+            <div class="space-y-6">
+                <h2 class="text-xl font-medium border-b pb-2">🧠 Trạm Nháp (Notebook)</h2>
+                
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-yellow-200 bg-yellow-50">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-yellow-700">💡 Ý Tưởng Đột Xuất</h3>
+                    </div>
+                    <div id="ideas-list" class="space-y-3 mb-4"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="newIdeaInput" placeholder="Viết nháp luồng suy nghĩ..." class="flex-1 bg-white border border-yellow-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                        <button onclick="addEntry('Notebook.md', '## 💡 Ý tưởng đột xuất (Ideas)', 'newIdeaInput', false)" class="bg-yellow-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-yellow-700">Lưu</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">✅ Buffer Tác Vụ</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="text-sm font-semibold text-red-500 mb-2">🚨 Gấp trong hôm nay</h4>
+                            <div id="urgent-today-list" class="space-y-2 mb-2"></div>
+                            <div class="flex gap-2">
+                                <input type="text" id="newUrgentToday" placeholder="Thêm..." class="flex-1 bg-gray-50 border rounded px-2 py-1 text-xs">
+                                <button onclick="addEntry('Notebook.md', '### 🚨 Gấp trong hôm nay', 'newUrgentToday', true)" class="bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded text-xs">+</button>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-orange-500 mb-2">🌅 Gấp trong ngày mai</h4>
+                            <div id="urgent-tmr-list" class="space-y-2 mb-2"></div>
+                            <div class="flex gap-2">
+                                <input type="text" id="newUrgentTmr" placeholder="Thêm..." class="flex-1 bg-gray-50 border rounded px-2 py-1 text-xs">
+                                <button onclick="addEntry('Notebook.md', '### 🌅 Gấp trong ngày mai', 'newUrgentTmr', true)" class="bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded text-xs">+</button>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-green-600 mb-2">🛋️ Không gấp (Dự án)</h4>
+                            <div id="backlog-list" class="space-y-2 mb-2"></div>
+                            <div class="flex gap-2">
+                                <input type="text" id="newBacklog" placeholder="Thêm..." class="flex-1 bg-gray-50 border rounded px-2 py-1 text-xs">
+                                <button onclick="addEntry('Notebook.md', '### 🛋️ Không gấp (Thuộc dự án)', 'newBacklog', true)" class="bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded text-xs">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        let directoryHandle = null;
+        let globalTaskCount = 0;
+        let globalCheckedCount = 0;
+
+        document.getElementById('authBtn').addEventListener('click', async () => {
+            try {
+                directoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                document.getElementById('authBtn').textContent = '✅ Đã Kết Nối';
+                document.getElementById('authBtn').classList.replace('bg-blue-600', 'bg-green-600');
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('todayProgress').style.display = 'inline-block';
+                await loadDashboard();
+            } catch (err) {
+                console.error('Error selecting directory:', err);
+                alert('Vui lòng cấp quyền truy cập thư mục PA Lite để hệ thống hoạt động.');
+            }
+        });
+
+        async function getFileContent(fileName) {
+            try {
+                const fileHandle = await directoryHandle.getFileHandle(fileName);
+                const file = await fileHandle.getFile();
+                return await file.text();
+            } catch (e) {
+                console.warn(`File ${fileName} not found or accessible.`);
+                return null;
+            }
+        }
+
+        async function saveFileContent(fileName, newContent) {
+            try {
+                const fileHandle = await directoryHandle.getFileHandle(fileName);
+                const writable = await fileHandle.createWritable();
+                await writable.write(newContent);
+                await writable.close();
+                await loadDashboard(); // Reload UI
+            } catch (e) {
+                console.error(`Error saving ${fileName}:`, e);
+            }
+        }
+
+        function extractItems(content, heading, isCheckbox = true) {
+            if (!content) return [];
+            const lines = content.split('\n');
+            let capture = false;
+            let items = [];
+
+            for (let line of lines) {
+                if (line.startsWith(heading)) {
+                    capture = true;
+                    continue;
+                }
+                if (capture && line.startsWith('#')) break; // Next heading stops capture
+
+                if (capture) {
+                    const trimmed = line.trim();
+                    if (isCheckbox) {
+                        const match = trimmed.match(/^- \[([xX\s])\]\s*(.*)/);
+                        if (match) {
+                            const isChecked = match[1] === 'x' || match[1] === 'X';
+                            globalTaskCount++;
+                            if (isChecked) globalCheckedCount++;
+                            
+                            items.push({
+                                raw: line,
+                                checked: isChecked,
+                                text: match[2]
+                            });
+                        }
+                    } else {
+                        const match = trimmed.match(/^-\s*(.*)/);
+                        if (match && trimmed.length > 2) {
+                            items.push({ raw: line, text: match[1] });
+                        }
+                    }
+                }
+            }
+            return items;
+        }
+
+        async function toggleTask(fileName, rawLine, isChecked) {
+            let content = await getFileContent(fileName);
+            if (!content) return;
+            const targetChar = isChecked ? 'x' : ' ';
+            const newLine = rawLine.replace(/^- \[([xX\s])\]/, `- [${targetChar}]`);
+            content = content.replace(rawLine, newLine);
+            await saveFileContent(fileName, content);
+        }
+
+        async function addEntry(fileName, headingStr, inputId, isCheckbox) {
+            const inputEl = document.getElementById(inputId);
+            const val = inputEl.value.trim();
+            if (!val) return;
+
+            let content = await getFileContent(fileName);
+            if (!content) return;
+
+            const splitContent = content.split('\n');
+            let newLines = [];
+            let inserted = false;
+
+            for (let line of splitContent) {
+                newLines.push(line);
+                if (!inserted && line.startsWith(headingStr)) {
+                    const prefix = isCheckbox ? '- [ ] ' : '- ';
+                    newLines.push(prefix + val);
+                    inserted = true;
+                }
+            }
+
+            inputEl.value = '';
+            await saveFileContent(fileName, newLines.join('\n'));
+        }
+
+        function renderList(containerId, items, fileName, isCheckbox = true) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (items.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-400 italic">Trống</p>';
+                return;
+            }
+
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `task-list-item flex items-start gap-3 text-sm ${item.checked ? 'checked' : ''}`;
+                
+                if (isCheckbox) {
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = item.checked;
+                    cb.className = "mt-0.5";
+                    cb.onchange = (e) => toggleTask(fileName, item.raw, e.target.checked);
+                    div.appendChild(cb);
+                } else {
+                    const dot = document.createElement('span');
+                    dot.innerHTML = '•';
+                    dot.className = "text-yellow-500 font-bold";
+                    div.appendChild(dot);
+                }
+
+                const txt = document.createElement('span');
+                txt.textContent = item.text;
+                txt.className = "flex-1 leading-tight";
+                div.appendChild(txt);
+                
+                container.appendChild(div);
+            });
+        }
+        
+        function renderChart(content) {
+            if(!content) return;
+            const lines = content.split('\n');
+            let dates = [];
+            let counts = [];
+            
+            let currentDate = null;
+            let currentCount = 0;
+            
+            for (let line of lines) {
+                let matchDate = line.match(/^## .*Ngày (.*)/i);
+                if (matchDate) {
+                    if (currentDate) {
+                        dates.push(currentDate);
+                        counts.push(currentCount);
+                    }
+                    currentDate = matchDate[1].trim();
+                    currentCount = 0;
+                } else if (currentDate && line.trim().match(/^- \[x\]/i)) {
+                    currentCount++;
+                }
+            }
+            if (currentDate) {
+                dates.push(currentDate);
+                counts.push(currentCount);
+            }
+            
+            // Limit to last 7 days
+            dates = dates.slice(-7);
+            counts = counts.slice(-7);
+            
+            if (dates.length > 0) {
+                document.getElementById('chart-section').style.display = 'block';
+                var chartDom = document.getElementById('activityChart');
+                var myChart = echarts.init(chartDom);
+                var option = {
+                    tooltip: { trigger: 'axis', formatter: '{b} <br/>Hoàn thành: {c} việc' },
+                    grid: { top: 20, right: 20, bottom: 20, left: 30 },
+                    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#CBD5E1' } }, axisLabel: { color: '#64748B' } },
+                    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { type: 'dashed', color: '#E2E8F0' } }, axisLabel: { color: '#64748B' } },
+                    series: [{
+                        data: counts,
+                        type: 'bar',
+                        itemStyle: { color: '#3B82F6', borderRadius: [4, 4, 0, 0] },
+                        barWidth: '40%',
+                        label: { show: true, position: 'top', color: '#1E40AF' }
+                    }]
+                };
+                myChart.setOption(option);
+            }
+        }
+
+        async function loadDashboard() {
+            globalTaskCount = 0;
+            globalCheckedCount = 0;
+            
+            const tsContent = await getFileContent('Task Systems.md');
+            const nbContent = await getFileContent('Notebook.md');
+            const rcContent = await getFileContent('Records.md');
+
+            // Render Task Systems
+            if (tsContent) {
+                renderList('top3-list', extractItems(tsContent, '## 🎯 3 Việc Quan Trọng Nhất (Top 3 Priorities)'), 'Task Systems.md');
+                renderList('routine-list', extractItems(tsContent, '## 🔄 Thói Quen Hàng Ngày (Routines)'), 'Task Systems.md');
+                renderList('tasks-list', extractItems(tsContent, '## 📝 Các Việc Cần Làm Khác (Tasks)'), 'Task Systems.md');
+            }
+
+            // Render Notebook
+            if (nbContent) {
+                renderList('ideas-list', extractItems(nbContent, '## 💡 Ý tưởng đột xuất (Ideas)', false), 'Notebook.md', false);
+                renderList('urgent-today-list', extractItems(nbContent, '### 🚨 Gấp trong hôm nay'), 'Notebook.md');
+                renderList('urgent-tmr-list', extractItems(nbContent, '### 🌅 Gấp trong ngày mai'), 'Notebook.md');
+                renderList('backlog-list', extractItems(nbContent, '### 🛋️ Không gấp (Thuộc dự án)'), 'Notebook.md');
+            }
+            
+            // Render Chart from Records
+            if (rcContent) {
+                renderChart(rcContent);
+            }
+            
+            // Update Progress Indicator
+            const progressEl = document.getElementById('todayProgress');
+            progressEl.textContent = `Tiến độ: ${globalCheckedCount}/${globalTaskCount}`;
+            if (globalTaskCount > 0 && globalCheckedCount === globalTaskCount) {
+                progressEl.classList.add('bg-green-100', 'text-green-700', 'border-green-300');
+                progressEl.textContent = `🎉 Đã hoàn tất mọi việc!`;
+            } else {
+                progressEl.classList.remove('bg-green-100', 'text-green-700', 'border-green-300');
+            }
+        }
+    </script>
+</body>
+</html>
