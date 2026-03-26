@@ -3,6 +3,8 @@
 **Dành cho**: Người mới tiếp cận AI và Quản lý năng suất
 **Tác giả:** Lương Dũng Nhân (2026)
 
+*Lưu ý: nếu bạn muốn setup nhanh hệ thống này thì chỉ cần xem file Prompt_Setup_PA_Lite.md và thực hiện trên AntiGravity là được*
+
 ---
 
 ## 1. TRIẾT LÝ VÀ KIẾN TRÚC TỔNG QUAN
